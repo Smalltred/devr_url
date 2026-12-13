@@ -208,20 +208,23 @@ function clearInput() {
 }
 
 /* 清空按钮：有内容时才渲染，避免空输入时多一个可点元素。
+   尺寸与输入行高一致（24px），出现/消失都不会改变输入行高度，避免布局跳动；
+   通过 ::before 把点击热区扩到 36px，兼顾手指操作。
    默认只有 ×，悬停泛起淡圆形底；按下轻微收缩，与整体按压反馈一致。 */
 .url-clear {
+    position: relative;
     flex: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     margin-right: -2px;
     padding: 0;
     border: 0;
     border-radius: 999px;
-    background: transparent;
-    color: var(--url-muted);
+    background: rgba(148, 163, 184, 0.14);
+    color: var(--color-text-secondary);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -230,18 +233,31 @@ function clearInput() {
         transform 0.16s ease;
 }
 
+/* 扩大命中区域，不占布局空间 */
+.url-clear::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: inherit;
+}
+
 .url-clear svg {
-    width: 14px;
-    height: 14px;
+    position: relative;
+    width: 15px;
+    height: 15px;
 }
 
 .url-clear:hover {
-    background: rgba(148, 163, 184, 0.18);
+    background: rgba(148, 163, 184, 0.26);
     color: var(--url-fg);
 }
 
+[data-theme='dark'] .url-clear {
+    background: rgba(255, 255, 255, 0.1);
+}
+
 [data-theme='dark'] .url-clear:hover {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.18);
 }
 
 .url-clear:active {
