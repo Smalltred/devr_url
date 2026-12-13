@@ -87,6 +87,9 @@ regular/thin 材质层——两层半透明背景会互相干扰、降低对比�
 http(s) 地址（`www.` 自动补协议；遇到中文/全角标点、汉字即截断；保留 `Foo_(bar)` 这类成对括号）。
 提取结果与输入不同时，输入框下方提示「将从文本中提取：…」，提交时只发送该网址。
 
+**清空按钮**：输入框有内容时右侧出现圆形 ×（24px，命中热区扩到 36px），点击清空内容并把焦点交还输入框；
+按钮出现/消失不改变输入行高度，`prefers-reduced-motion` 下无缩放动画。
+
 **无障碍**：补齐 `role=alert`、`aria-live`、`role=tablist/tab/tabpanel`、图表语义；
 支持 `prefers-reduced-motion`（位移降级为交叉淡入）、`prefers-reduced-transparency`、
 `prefers-contrast`。`sr-only` 不要直接加在 `<table>` 上——表格自动布局会忽略 1px 宽度，
