@@ -43,6 +43,7 @@ apple-frontend/
     │   └── gestures.js   Pointer 拖拽跟踪 + 速度历史
     ├── components/       按钮 / 分段控件 / 下拉选择 / Sheet / Toast / 开关 / 图表
     ├── home/             首页三件套
+    ├── utils/            extractUrl.js（从分享文本中提取网址）
     └── admin/            登录 / 列表 / 设置 / 三个 Sheet
 ```
 
@@ -81,6 +82,10 @@ regular/thin 材质层——两层半透明背景会互相干扰、降低对比�
 2px 品牌渐变线**只在聚焦时**从中心向两侧展开（无 hover 展开效果），链接图标同步点亮。
 提交按钮与渐变色按设计稿固定数值（42px 高、胶囊形、`#5490ff → #3b78f6` 渐变），
 不跟随全局 `AppButton` 样式；`prefers-reduced-motion` 下直接显示渐变线，不播放展开动画。
+
+**分享文本提取**：输入框可直接粘贴包含网址的整段分享文本，`utils/extractUrl.js` 会提取第一个
+http(s) 地址（`www.` 自动补协议；遇到中文/全角标点、汉字即截断；保留 `Foo_(bar)` 这类成对括号）。
+提取结果与输入不同时，输入框下方提示「将从文本中提取：…」，提交时只发送该网址。
 
 **无障碍**：补齐 `role=alert`、`aria-live`、`role=tablist/tab/tabpanel`、图表语义；
 支持 `prefers-reduced-motion`（位移降级为交叉淡入）、`prefers-reduced-transparency`、
