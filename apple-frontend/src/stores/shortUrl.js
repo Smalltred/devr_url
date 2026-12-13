@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import QRCode from 'qrcode'
 import copy from 'copy-to-clipboard'
 import entityService, { errorMessage } from '../services/entity.js'
+import { extractUrl } from '../utils/extractUrl.js'
 
 // 轻量全局状态：首页三件套共享（与旧实现同为模块级单例，行为保持一致）
 const entity = ref(null)
@@ -22,11 +23,12 @@ export function useShortUrl() {
     }
 
     /**
-     * 生成短链接：校验 → 调 API → 生成二维码 → 自动复制
-     * @param {string} originUrl
+     * 生成短链接：提取链接 → 校验 → 调 API → 生成二维码 → 自动复制
+     *
+     * @param {string} input 网址，或包含网址的分享文本
      * @returns {Promise<boolean>} 是否发起了生成请求（格式合法）
      */
-    const generate = async originUrl => {
+    const generate = async input => {
         if (loading.value) {
             return false
         }
@@ -34,8 +36,10 @@ export function useShortUrl() {
         clearError()
         clearEntity()
 
-        if (!/^((https|http)?:\/\/)[^\s]+/.test(encodeURI(originUrl))) {
-            error.value = 'URL 格式有误，请输入 http:// 或 https:// 开头的网址'
+        // 支持直接粘贴「分享文本 + 链接」：提取第一个可缩短的地址
+        const originUrl = extractUrl(input)
+        if (originUrl === '') {
+            error.value = '未找到可缩短的链接，请粘贴包含 http:// 或 https:// 网址的文本'
 
             return false
         }

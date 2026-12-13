@@ -8,14 +8,29 @@
  *   2. 请求期间按钮进入 loading 并禁用，防重复提交（旧实现没有）
  *   3. 错误用 role=alert 播报
  */
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import AppButton from '../components/AppButton.vue'
+import { extractUrl } from '../utils/extractUrl.js'
 import { useShortUrl } from '../stores/shortUrl.js'
 
 const url = ref('')
-const { error, loading, generate } = useShortUrl()
+const { error, loading, generate, clearError } = useShortUrl()
+
+// 用户开始修改内容时清掉上一次的报错，避免旧错误挡住提取提示
+watch(url, () => {
+    if (error.value) clearError()
+})
 
 const input = ref(null)
+
+/** 输入内容里能提取到的链接（纯网址时等于输入本身） */
+const extractedUrl = computed(() => extractUrl(url.value))
+/** 只有「文本里夹着链接」时才提示，纯网址不打扰 */
+const showsExtractionHint = computed(() => {
+    const value = url.value.trim()
+
+    return value !== '' && extractedUrl.value !== '' && extractedUrl.value !== value
+})
 
 async function submit() {
     if (loading.value) return
@@ -26,6 +41,12 @@ async function submit() {
         url.value = ''
         input.value?.focus()
     }
+}
+
+/** 清空按钮：清掉内容、旧报错，并把焦点交还输入框 */
+function clearInput() {
+    url.value = ''
+    input.value?.focus()
 }
 </script>
 
@@ -53,11 +74,32 @@ async function submit() {
                     v-model="url"
                     type="text"
                     class="url-line-input"
-                    placeholder="请输入 http:// 或 https:// 开头的网址"
-                    aria-label="原始网址"
+                    placeholder="粘贴链接或分享文本，自动提取网址"
+                    aria-label="原始网址，或包含网址的分享文本"
                     autocomplete="url"
                     spellcheck="false"
                 />
+                <!-- 清空按钮：仅在有内容时出现，避免空输入时多一个可点元素。
+                     放在 label 内但显式 prevent/stop，防止触发 label 的默认聚焦行为 -->
+                <button
+                    v-if="url"
+                    type="button"
+                    class="url-clear"
+                    aria-label="清空输入内容"
+                    title="清空"
+                    @click.prevent.stop="clearInput"
+                >
+                    <svg
+                        viewBox="0 0 20 20"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        aria-hidden="true"
+                    >
+                        <path d="M6 6l8 8M14 6l-8 8" />
+                    </svg>
+                </button>
             </label>
             <AppButton type="submit" :loading="loading" class="url-submit w-full sm:w-auto">
                 {{ loading ? '生成中…' : '生成短链' }}
@@ -66,6 +108,10 @@ async function submit() {
 
         <!-- role=alert 让辅助技术立即播报错误 -->
         <p v-if="error" class="field-error" role="alert">{{ error }}</p>
+        <!-- 粘贴的是整段分享文本时，明确告诉用户会缩短哪一条链接 -->
+        <p v-else-if="showsExtractionHint" class="field-hint truncate">
+            将从文本中提取：<span class="text-ink-2">{{ extractedUrl }}</span>
+        </p>
     </div>
 </template>
 
@@ -161,6 +207,47 @@ async function submit() {
     opacity: 0.5;
 }
 
+/* 清空按钮：有内容时才渲染，避免空输入时多一个可点元素。
+   默认只有 ×，悬停泛起淡圆形底；按下轻微收缩，与整体按压反馈一致。 */
+.url-clear {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-right: -2px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--url-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        background 0.16s ease,
+        color 0.16s ease,
+        transform 0.16s ease;
+}
+
+.url-clear svg {
+    width: 14px;
+    height: 14px;
+}
+
+.url-clear:hover {
+    background: rgba(148, 163, 184, 0.18);
+    color: var(--url-fg);
+}
+
+[data-theme='dark'] .url-clear:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.url-clear:active {
+    transform: scale(0.9);
+}
+
 /* 提交按钮：尺寸、渐变、投影按设计稿固定，不跟随全局按钮样式 */
 .url-submit {
     height: 42px;
@@ -196,8 +283,13 @@ async function submit() {
 @media (prefers-reduced-motion: reduce) {
     .url-line-field::before,
     .url-line-lead,
-    .url-line-input::placeholder {
+    .url-line-input::placeholder,
+    .url-clear {
         transition: none;
+    }
+
+    .url-clear:active {
+        transform: none;
     }
 }
 </style>
